@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10" />
+        <PackageReference Include="X.PagedList.Mvc.Bootstrap4" Version="10.1.2" />
+    </ItemGroup>
+
+    
+    <ItemGroup>
+      <ProjectReference Include="..\FleetHub.Logic\FleetHub.Logic.csproj" />
+      <ProjectReference Include="..\FleetHub.ServiceDefaults\FleetHub.ServiceDefaults.csproj" />
+    </ItemGroup>
+</Project>

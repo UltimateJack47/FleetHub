@@ -1,0 +1,15 @@
+﻿@model List<FleetHub.Mvc.ViewModels.VehicleViewModel>
+
+@{
+    ViewData["Title"] = "Vehicles";
+    
+}
+
+<div class="text-center">
+    <h1 class="display-4">Welcome to vehicles page</h1>
+    <p>Hello world</p>
+    @foreach (var vehicle in Model)
+    {
+        <p>@vehicle.Id</p><br/>
+    }
+</div>
