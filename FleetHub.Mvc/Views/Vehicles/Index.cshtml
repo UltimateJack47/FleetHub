@@ -1,15 +1,490 @@
-﻿@model List<FleetHub.Mvc.ViewModels.VehicleViewModel>
-
+﻿@using System.Collections.Specialized
+@using FleetHub.Data.Entities.Enums
+@using FleetHub.Logic.Filters
+@using FleetHub.Common
+@using Microsoft.AspNetCore.Html
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model FleetHub.Mvc.ViewModels.VehiclesIndexViewModel
 @{
     ViewData["Title"] = "Vehicles";
-    
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome to vehicles page</h1>
-    <p>Hello world</p>
-    @foreach (var vehicle in Model)
-    {
-        <p>@vehicle.Id</p><br/>
-    }
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Vehicles</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="bi bi-plus-lg"></i> Create
+        </button>
+    </div>
+
+    <form method="get" class="card mb-3" id="filterForm">
+        <div class="card-header">Filter</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Model</label>
+                    <input name="Model" class="form-control" value="@Model.Filter.Model" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Fuel Type</label>
+                    <select name="FuelType" class="form-select">
+                        <option value="">-- any --</option>
+                        @foreach (var ft in Enum.GetValues(typeof(FuelType)).Cast<FuelType>())
+                        {
+                            <option value="@ft" selected="@(Model.Filter.FuelType.HasValue && Model.Filter.FuelType.Value == ft)">@ft</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Body Type</label>
+                    <select name="BodyType" class="form-select">
+                        <option value="">-- any --</option>
+                        @foreach (var bt in Enum.GetValues(typeof(BodyType)).Cast<BodyType>())
+                        {
+                            <option value="@bt" selected="@(Model.Filter.BodyType.HasValue && Model.Filter.BodyType.Value == bt)">@bt</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Condition</label>
+                    <select name="Condition" class="form-select">
+                        <option value="">-- any --</option>
+                        @foreach (var c in Enum.GetValues(typeof(Condition)).Cast<Condition>())
+                        {
+                            <option value="@c" selected="@(Model.Filter.Condition.HasValue && Model.Filter.Condition.Value == c)">@c</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Year (from)</label>
+                    <input name="YearOfManufactureRange.Start" type="number" class="form-control" value="@Model.Filter.YearOfManufactureRange?.Start" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Year (to)</label>
+                    <input name="YearOfManufactureRange.End" type="number" class="form-control" value="@Model.Filter.YearOfManufactureRange?.End" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Mileage (from)</label>
+                    <input name="MileageRange.Start" type="number" class="form-control" value="@Model.Filter.MileageRange?.Start" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Mileage (to)</label>
+                    <input name="MileageRange.End" type="number" class="form-control" value="@Model.Filter.MileageRange?.End" />
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <div>
+                <input type="hidden" name="Page" value="1" />
+                <input type="hidden" name="OrderBy" value="@Model.Filter.OrderBy" />
+                <input type="hidden" name="OrderDirection" value="@Model.Filter.OrderDirection" />
+                <button class="btn btn-outline-primary" type="submit">Apply</button>
+                <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Vehicles")">Reset</a>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <label class="form-label mb-0" for="pageSizeSelect">Page size</label>
+                <select id="pageSizeSelect" name="PageSize" class="form-select form-select-sm" style="width: auto;">
+                    @{ int[] sizes = new[] { 10, 20, 30, 50 }; }
+                    @foreach (var s in sizes)
+                    {
+                        <option value="@s" selected="@(Model.PageSize == s)">@s</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    @{
+                        VehicleSort currentOrderBy = Model.Filter.OrderBy == null ? VehicleSort.AddedToInventory : Model.Filter.OrderBy;
+                        var currentDir = Model.Filter.OrderDirection ?? OrderDirection.Descending;
+                    }
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="ManufacturerId" data-orderdir="@((currentOrderBy == VehicleSort.ManufacturerId && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Manufacturer @if(currentOrderBy == VehicleSort.ManufacturerId){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="Model" data-orderdir="@((currentOrderBy == VehicleSort.Model && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Model @if(currentOrderBy == VehicleSort.Model){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="YearOfManufacture" data-orderdir="@((currentOrderBy == VehicleSort.YearOfManufacture && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Year @if(currentOrderBy == VehicleSort.YearOfManufacture){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="Mileage" data-orderdir="@((currentOrderBy == VehicleSort.Mileage && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Mileage @if(currentOrderBy == VehicleSort.Mileage){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="FuelType" data-orderdir="@((currentOrderBy == VehicleSort.FuelType && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Fuel @if(currentOrderBy == VehicleSort.FuelType){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="BodyType" data-orderdir="@((currentOrderBy == VehicleSort.BodyType && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Body @if(currentOrderBy == VehicleSort.BodyType){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>License Plate</th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="Condition" data-orderdir="@((currentOrderBy == VehicleSort.Condition && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Condition @if(currentOrderBy == VehicleSort.Condition){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none sort-link" href="#" data-orderby="AddedToInventory" data-orderdir="@((currentOrderBy == VehicleSort.AddedToInventory && currentDir == OrderDirection.Ascending) ? OrderDirection.Descending : OrderDirection.Ascending)">
+                            Added @if(currentOrderBy == VehicleSort.AddedToInventory){ <i class="bi @(currentDir == OrderDirection.Ascending ? "bi-caret-up-fill" : "bi-caret-down-fill") ms-1"></i> }
+                        </a>
+                    </th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Any())
+            {
+                foreach (var v in Model.Items)
+                {
+                    <tr>
+                        <td>@v.Manufacturer!.Name</td>
+                        <td>@v.Model</td>
+                        <td>@v.YearOfManufacture</td>
+                        <td>@v.Mileage.ToString("N0") km</td>
+                        <td>@v.FuelType</td>
+                        <td>@v.BodyType</td>
+                        <td>@v.LicensePlate</td>
+                        <td>@v.Condition</td>
+                        <td>@v.AddedToInventory.ToString("yyyy-MM-dd")</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a class="btn btn-outline-secondary" href="@Url.Action("Details", "Vehicles", new { id = v.Id })" title="Detail"><i class="bi bi-eye"></i></a>
+                                <button type="button" class="btn btn-outline-secondary btn-edit" data-id="@v.Id" title="Edit"><i class="bi bi-pencil"></i></button>
+                                <button type="button" class="btn btn-outline-danger btn-delete" data-id="@v.Id" title="Delete"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="10" class="text-center text-muted">No vehicles match your filter.</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between pb-5 align-items-center">
+        <div class="text-muted">
+            Page @Model.Page of @Model.TotalPages • Total: @Model.TotalCount
+        </div>
+        <nav aria-label="Page navigation">
+            <ul class="pagination mb-0">
+                @{
+                    var prevDisabled = Model.Page <= 1 ? "disabled" : string.Empty;
+                    var nextDisabled = Model.Page >= Model.TotalPages ? "disabled" : string.Empty;
+                    var routeValues = new NameValueCollection();
+                }
+                <li class="page-item @prevDisabled">
+                    <a class="page-link page-nav" href="#" data-page="@(Model.Page - 1)">Previous</a>
+                </li>
+                <li class="page-item @nextDisabled">
+                    <a class="page-link page-nav" href="#" data-page="@(Model.Page + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create Vehicle</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="createForm">
+            <input type="hidden" name="Id" id="vehicleId" />
+            <div class="row g-3">
+                <div class="col-md-6 position-relative">
+                    <label class="form-label">Manufacturer</label>
+                    <input type="text" class="form-control" id="manufacturerSearch" placeholder="Start typing..." autocomplete="off" aria-describedby="manufacturerInvalid" />
+                    <div class="invalid-feedback" id="manufacturerInvalid">Please select a manufacturer from the list.</div>
+                    <input type="hidden" name="ManufacturerId" id="manufacturerId" required />
+                    <div class="list-group position-absolute w-100 shadow" id="manufacturerSuggestions" style="z-index: 1060; display:none;"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Model</label>
+                    <input name="Model" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Year</label>
+                    <input name="YearOfManufacture" type="number" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Mileage</label>
+                    <input name="Mileage" type="number" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">License Plate</label>
+                    <input name="LicensePlate" class="form-control" id="licensePlateInput" required />
+                    <div class="invalid-feedback">License plate already exists.</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Fuel Type</label>
+                    <select name="FuelType" class="form-select" required>
+                        @foreach (var ft in Enum.GetValues(typeof(FuelType)).Cast<FuelType>())
+                        {
+                            <option value="@((int)ft)">@ft</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Body Type</label>
+                    <select name="BodyType" class="form-select" required>
+                        @foreach (var bt in Enum.GetValues(typeof(BodyType)).Cast<BodyType>())
+                        {
+                            <option value="@((int)bt)">@bt</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Condition</label>
+                    <select name="Condition" class="form-select" required>
+                        @foreach (var c in Enum.GetValues(typeof(Condition)).Cast<Condition>())
+                        {
+                            <option value="@((int)c)">@c</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Notes</label>
+                    <textarea name="Notes" class="form-control"></textarea>
+                </div>
+            </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" id="createSubmitBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<script>
+$(function(){
+    const $lp = $("#licensePlateInput");
+    const $modal = $('#createModal');
+    const $modalTitle = $modal.find('.modal-title');
+    const $id = $('#vehicleId');
+    const $form = $('#createForm');
+    function checkLP(){
+        const val = $lp.val();
+        if(!val){ $lp.removeClass('is-invalid'); return; }
+        const excludeId = $id.val();
+        $.get('@Url.Action("CheckLicensePlate","Vehicles")', { licensePlate: val, excludeId: excludeId || null })
+         .done(function(res){
+            if(res && res.exists){
+                $lp.addClass('is-invalid');
+            } else {
+                $lp.removeClass('is-invalid');
+            }
+         });
+    }
+    $lp.on('change blur keyup', checkLP);
+
+    // Manufacturer typeahead
+    const $manSearch = $('#manufacturerSearch');
+    const $manId = $('#manufacturerId');
+    const $manList = $('#manufacturerSuggestions');
+    const $manInvalid = $('#manufacturerInvalid');
+    let manTimer = null;
+
+    function renderSuggestions(items){
+        if(!items || items.length === 0){ $manList.hide().empty(); return; }
+        const html = items.map(x => `<button type="button" class="list-group-item list-group-item-action" data-id="${x.id}" data-name="${x.name}">${x.name}</button>`).join('');
+        $manList.html(html).show();
+    }
+
+    $manSearch.on('keyup focus', function(){
+        const term = $manSearch.val();
+        // User is typing: clear selected id and hide validation message
+        $manId.val("");
+        $manInvalid.hide().removeClass('d-block');
+        $manSearch.removeClass('is-invalid');
+        clearTimeout(manTimer);
+        manTimer = setTimeout(function(){
+            if(!term){ $manList.hide().empty(); return; }
+            $.get('@Url.Action("SearchManufacturers","Vehicles")', { term: term, take: 10 })
+             .done(renderSuggestions);
+        }, 200);
+    });
+
+    $manList.on('click', 'button', function(){
+        const id = $(this).data('id');
+        const name = $(this).data('name');
+        $manId.val(id);
+        $manSearch.val(name);
+        $manList.hide().empty();
+        $manInvalid.hide().removeClass('d-block');
+        $manSearch.removeClass('is-invalid');
+    });
+
+    $(document).on('click', function(e){
+        if(!$(e.target).closest('#manufacturerSearch, #manufacturerSuggestions').length){
+            $manList.hide();
+        }
+    });
+
+    function setMode(isEdit){
+        $modalTitle.text(isEdit ? 'Edit Vehicle' : 'Create Vehicle');
+        $('#createSubmitBtn').text(isEdit ? 'Save Changes' : 'Create');
+    }
+
+    function resetForm(){
+        $form[0].reset();
+        $id.val('');
+        $manId.val('');
+        $manSearch.val('');
+        $lp.removeClass('is-invalid');
+        $manInvalid.hide().removeClass('d-block');
+        $manSearch.removeClass('is-invalid');
+        $manList.hide().empty();
+    }
+
+    // Reset manufacturer validation state when modal opens
+    $modal.on('show.bs.modal shown.bs.modal', function(){
+        $manInvalid.hide().removeClass('d-block');
+        $manSearch.removeClass('is-invalid');
+        $manList.hide().empty();
+    });
+
+    $('#createSubmitBtn').on('click', function(){
+        if($lp.hasClass('is-invalid')) return;
+        if(!$manId.val()){
+            $manInvalid.addClass('d-block').show();
+            $manSearch.addClass('is-invalid');
+            $manSearch.focus();
+            return;
+        }
+        const data = $form.serialize();
+        const isEdit = !!$id.val();
+        const url = isEdit ? '@Url.Action("Update","Vehicles")' : '@Url.Action("Create","Vehicles")';
+        $.post(url, data)
+         .done(function(res){
+            if(res && res.success){
+                location.reload();
+            }
+         })
+         .fail(function(xhr){
+            if(xhr.status === 409){
+                $lp.addClass('is-invalid');
+            }
+         });
+    });
+
+    // Wire Edit buttons
+    $('.btn-edit').on('click', function(){
+        const vid = $(this).data('id');
+        resetForm();
+        setMode(true);
+        $.get('@Url.Action("Get","Vehicles")', { id: vid })
+         .done(function(v){
+            if(!v) return;
+            $id.val(v.id);
+            $manId.val(v.manufacturerId);
+            $manSearch.val(v.manufacturer?.name || '');
+            $form.find('[name="Model"]').val(v.model);
+            $form.find('[name="YearOfManufacture"]').val(v.yearOfManufacture);
+            $form.find('[name="Mileage"]').val(v.mileage);
+            $form.find('[name="LicensePlate"]').val(v.licensePlate);
+            $form.find('[name="FuelType"]').val(v.fuelType);
+            $form.find('[name="BodyType"]').val(v.bodyType);
+            $form.find('[name="Condition"]').val(v.condition);
+            $form.find('[name="Notes"]').val(v.notes || '');
+            $modal.modal('show');
+            checkLP();
+         });
+    });
+
+    // Wire Delete buttons
+    $('.btn-delete').on('click', function(){
+        const vid = $(this).data('id');
+        if(!confirm('Are you sure you want to delete this vehicle?')) return;
+        $.post('@Url.Action("Delete","Vehicles")', { id: vid })
+         .done(function(res){ if(res && res.success){ location.reload(); } })
+         .fail(function(){ alert('Delete failed.'); });
+    });
+
+    // Deep-link: open edit by query param openEditId
+    const params = new URLSearchParams(window.location.search);
+    const openEditId = params.get('openEditId');
+    if(openEditId){
+        $('.btn-edit[data-id="' + openEditId + '"]').trigger('click');
+    }
+
+    // Open create modal button already in markup
+    $('[data-bs-target="#createModal"]').on('click', function(){
+        resetForm();
+        setMode(false);
+    });
+    // Submit filter helpers
+    const $filterForm = $('#filterForm');
+    function submitWith(updates){
+        // apply updates to hidden fields in the form and submit
+        if(updates.Page !== undefined){
+            let hidden = $filterForm.find('input[name="Page"]');
+            if(hidden.length === 0){ hidden = $('<input type="hidden" name="Page"/>').appendTo($filterForm); }
+            hidden.val(updates.Page);
+        }
+        if(updates.PageSize !== undefined){
+            // PageSize is select in footer, already present
+        }
+        if(updates.OrderBy !== undefined){
+            let hidden = $filterForm.find('input[name="OrderBy"]');
+            if(hidden.length === 0){ hidden = $('<input type="hidden" name="OrderBy"/>').appendTo($filterForm); }
+            hidden.val(updates.OrderBy);
+        }
+        if(updates.OrderDirection !== undefined){
+            let hidden = $filterForm.find('input[name="OrderDirection"]');
+            if(hidden.length === 0){ hidden = $('<input type="hidden" name="OrderDirection"/>').appendTo($filterForm); }
+            hidden.val(updates.OrderDirection);
+        }
+        $filterForm.trigger('submit');
+    }
+
+    // Page size change => go to page 1 with selected size
+    $('#pageSizeSelect').on('change', function(){
+        submitWith({ Page: 1, PageSize: parseInt($(this).val(), 10) });
+    });
+
+    // Header sorting
+    $('.sort-link').on('click', function(e){
+        e.preventDefault();
+        const orderBy = $(this).data('orderby');
+        const orderDir = $(this).data('orderdir');
+        submitWith({ Page: 1, OrderBy: orderBy, OrderDirection: orderDir });
+    });
+
+    // Pagination
+    $('.page-nav').on('click', function(e){
+        e.preventDefault();
+        const $li = $(this).closest('.page-item');
+        if($li.hasClass('disabled')) return;
+        const page = $(this).data('page');
+        if(!page || page < 1) return; // guard
+        submitWith({ Page: page });
+    });
+});
+</script>

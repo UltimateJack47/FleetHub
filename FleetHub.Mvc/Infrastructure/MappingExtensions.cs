@@ -29,7 +29,8 @@ public static class MappingExtensions
         {
             Id = vehicle.Id,
             ManufacturerId = vehicle.ManufacturerId,
-            Manufacturer = vehicle.Manufacturer.ToManufacturer(),
+            // For create/update we only need ManufacturerId; Manufacturer navigation is optional
+            Manufacturer = vehicle.Manufacturer != null ? vehicle.Manufacturer.ToManufacturer() : null!,
             AddedToInventory = vehicle.AddedToInventory,
             BodyType = vehicle.BodyType,
             Condition = vehicle.Condition,

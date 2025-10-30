@@ -47,6 +47,11 @@ public static class AppExtensions
         {
             app.ApplyDbMigrations();
         }
+
+        if (app.Configuration.GetValue<bool>("SeedOnStartup", true))
+        {
+            app.Services.SeedDatabase();
+        }
     }
 
     private static void ApplyDbMigrations(this IApplicationBuilder app)

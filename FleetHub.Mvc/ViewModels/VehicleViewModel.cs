@@ -1,4 +1,5 @@
 using FleetHub.Data.Entities.Enums;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace FleetHub.Mvc.ViewModels;
 
@@ -8,7 +9,8 @@ public class VehicleViewModel
 
     public int ManufacturerId { get; set; }
     
-    public ManufacturerViewModel Manufacturer { get; set; } = null!;
+    [ValidateNever]
+    public ManufacturerViewModel? Manufacturer { get; set; }
 
     public string Model { get; set; } = null!;
 
@@ -24,7 +26,7 @@ public class VehicleViewModel
 
     public Condition Condition { get; set; }
 
-    public DateTime AddedToInventory { get; set; } = DateTime.Now;
+    public DateTime AddedToInventory { get; set; } = DateTime.UtcNow;
 
     public string? Notes { get; set; }
 }

@@ -4,6 +4,7 @@ public enum BodyType
 {
     Sedan,
     Hatchback,
+    Wagon,
     SUV,
     Coupe,
     Convertible,

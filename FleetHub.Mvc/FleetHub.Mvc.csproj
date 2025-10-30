@@ -9,7 +9,6 @@
     
     <ItemGroup>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10" />
-        <PackageReference Include="X.PagedList.Mvc.Bootstrap4" Version="10.1.2" />
     </ItemGroup>
 
     

@@ -24,7 +24,7 @@ public class Vehicle
 
     public Condition Condition { get; set; }
 
-    public DateTime AddedToInventory { get; set; } = DateTime.Now;
+    public DateTime AddedToInventory { get; set; } = DateTime.UtcNow;
 
     public string? Notes { get; set; }
 }

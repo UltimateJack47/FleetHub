@@ -1,4 +1,5 @@
 ﻿using FleetHub.Data.Entities;
+using FleetHub.Data.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace FleetHub.Data;
@@ -16,6 +17,7 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyUtcDateTimeConverter();
 
         modelBuilder.Entity<Vehicle>(b =>
         {
